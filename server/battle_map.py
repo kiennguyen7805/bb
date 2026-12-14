@@ -68,12 +68,38 @@ class BattleMap:
         self.can_walk_to=lru_cache(maxsize=8192)(self.can_walk_to)
         self._wall_contact_cached=lru_cache(maxsize=8192)(self._wall_contact)
 
+    @staticmethod
+    def _subtract_rects(base_rects, removed_counter):
+        result=[tuple(r) for r in base_rects]
+        for cl,ct,cr,cb in removed_counter.elements():
+            next_result=[]
+            for wl,wt,wr,wb in result:
+                if cl>=wr or cr<=wl or ct>=wb or cb<=wt:
+                    next_result.append((wl,wt,wr,wb))
+                    continue
+                if wl<cl: next_result.append((wl,wt,cl,wb))
+                if cr<wr: next_result.append((cr,wt,wr,wb))
+                ix1,ix2=max(wl,cl),min(wr,cr)
+                if ix1<ix2:
+                    if wt<ct: next_result.append((ix1,wt,ix2,ct))
+                    if cb<wb: next_result.append((ix1,cb,ix2,wb))
+            result=next_result
+        return tuple(result)
+
     def remove_objects(self,rectangles):
         # Subtract individual NPC copies, preserving overlapping terrain and
         # other living objects. Never alter the shared cached map definition.
+        from pve_catalog import CHAPTER5, CHAPTER6, CHAPTER7, CHAPTER8, CHAPTER9
         removed=Counter(tuple(r) for r in rectangles)
-        self.walls=tuple((Counter(tuple(r) for r in self.data['walls'])-removed).elements())
-        self.movement_walls=tuple((Counter(tuple(r) for r in self.data['movement_walls'])-removed).elements())
+        if self.id in CHAPTER5+CHAPTER6+CHAPTER7+CHAPTER8+CHAPTER9:
+            self.walls=self._subtract_rects(self.data['walls'],removed)
+            self.movement_walls=self._subtract_rects(self.data['movement_walls'],removed)
+            terrain=Counter(self.movement_walls)-self._walk_objects
+            self._walk_terrain_bins=self._index(terrain)
+            self._cpp_terrain_index=create_index(tuple(terrain))
+        else:
+            self.walls=tuple((Counter(tuple(r) for r in self.data['walls'])-removed).elements())
+            self.movement_walls=tuple((Counter(tuple(r) for r in self.data['movement_walls'])-removed).elements())
         self._bullet_bins=self._index(self.walls)
         self._move_bins=self._index(self.movement_walls)
         self._walk_object_bins=self._index(self._walk_objects-removed)

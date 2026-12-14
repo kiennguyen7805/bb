@@ -58,6 +58,14 @@ class MapObject(TankActions):
         if protected(arena,definition):self.pve_bomb_only=True
         self.ordinary_obstacle=(int(row['iType'])==1 and definition['template'] in ORDINARY_TEMPLATES
                                 and not self.explosion and not self.spider_nest and not self.info['base'])
+        from pve_catalog import CHAPTER5, CHAPTER6, CHAPTER7, CHAPTER8, CHAPTER9
+        if (arena.geometry.id in CHAPTER5+CHAPTER6+CHAPTER7+CHAPTER8+CHAPTER9
+                and int(row['iType'])==1 and not self.ordinary_obstacle
+                and not self.explosion and not self.spider_nest and not self.info['base']
+                and not definition.get('pve_ambush') and not row.get('szLeftImage')):
+            name=row.get('szName') or ''
+            if self.hp>=10000 or any(tag in name for tag in ('trang sức','Đóng cửa','Mở cửa','Vật cản','Quạt thông gió','Máy tính')):
+                self.pve_indestructible=True
         if self.ordinary_obstacle:
             # Neutral combat targets let existing bullet/area selectors for
             # every tank hit scenery from either side, without friendly fire.
@@ -106,7 +114,7 @@ class MapObject(TankActions):
     def commit_hp(self,hp,now,*,critical=False):
         if not self.alive or self.arena.pk['finished']:return []
         if hp<self.hp and (getattr(self,'pve_gate',False) or getattr(self,'pve_bomb_only',False)
-                           or self.turret_locked()):return []
+                           or getattr(self,'pve_indestructible',False) or self.turret_locked()):return []
         if self.ordinary_obstacle and hp<self.hp:
             # Also cover direct HP-loss skills. Script dismantling deliberately
             # sets hp directly and must not roll extra loot or require hits.
