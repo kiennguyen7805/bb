@@ -48,7 +48,7 @@ TEST_DESERT_POSITIONS=((1380,636),(1560,636),(1380,816),(1560,816),(1470,996))
 
 
 def default_setup():
-    return dict(mode='pk_robo',allies=[4,5],enemies=[4,5,6],quanvu_execute_hint=False,bot_guild=True,bot_crystals=True,bot_military=True,bot_ai='elite_v1',bot_ai_allies='elite_v1',bot_ai_enemies='elite_v1')
+    return dict(mode='pk_robo',allies=[4,5],enemies=[4,5,6],quanvu_execute_hint=False,bot_guild=True,bot_crystals=True,bot_military=True,bot_ai='legacy',bot_ai_allies='legacy',bot_ai_enemies='legacy')
 
 
 def validate_setup(value):
