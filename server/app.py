@@ -160,32 +160,6 @@ class Handler(SimpleHTTPRequestHandler):
 
         file_path = WWW / path.lstrip("/")
         if not file_path.exists():
-            # Dynamically fetch & cache any missing asset from netzone mirror
-            if path.startswith("/rez/") or path.endswith((".swf", ".png", ".jpg", ".dat", ".cub", ".xml")):
-                try:
-                    import urllib.request
-                    import ssl
-                    ctx = ssl.create_default_context()
-                    ctx.check_hostname = False
-                    ctx.verify_mode = ssl.CERT_NONE
-                    upstream_url = f"https://netzone.id.vn{path}"
-                    req = urllib.request.Request(upstream_url, headers={"User-Agent": "Mozilla/5.0 BB-private-mirror"})
-                    with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
-                        if resp.status == 200:
-                            data = resp.read()
-                            file_path.parent.mkdir(parents=True, exist_ok=True)
-                            file_path.write_bytes(data)
-                            log.info(f"[http] Proxy-cached {path} ({len(data)} bytes) from netzone")
-                            self.send_response(200)
-                            ctype = self.guess_type(str(file_path))
-                            self.send_header("Content-Type", ctype)
-                            self.send_header("Content-Length", str(len(data)))
-                            self.end_headers()
-                            self.wfile.write(data)
-                            return
-                except Exception:
-                    pass
-
             if path.endswith(".xml"):
                 log.warning(f"[http] Missing XML fallback for {path}")
                 empty_xml = b'<?xml version="1.0" encoding="utf-8"?><config><localDatas></localDatas></config>'
