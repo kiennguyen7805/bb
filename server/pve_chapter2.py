@@ -116,7 +116,7 @@ def death(arena,actor,now):
             remaining=max(0,actor.info['pve_remaining']-1),spawn_due_at=now+max(1,rec['interval'])*1000))
     if tpl==BOSSES.get(arena.geometry.id):
         pve['boss_kills']+=1
-        if arena.geometry.id!=212 and pve['boss_kills']>=(2 if arena.geometry.id==213 else 1):
+        if pve['boss_kills']>=(2 if arena.geometry.id==213 else 1):
             from pve_rules import finish
             pve['spawns']=[];pve['active_rules']=[]
             return finish(arena,now,True)

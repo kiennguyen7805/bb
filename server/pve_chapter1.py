@@ -111,6 +111,7 @@ def death(arena,actor,now):
         pve['active_rules']=[i for i in pve['active_rules'] if i not in loop_ids]
         pve['spawns']=[s for s in pve['spawns'] if s['rule'] not in loop_ids]
         pve['boss_dead']=True
+        return finish(arena,now,True)
     return []
 
 
