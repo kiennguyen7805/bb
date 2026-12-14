@@ -96,9 +96,6 @@ export class M82OriginalMenuMovie {
   }
   async start() {
     if(this.active||this.failed)return;
-    if(globalThis.matchMedia?.('(pointer: coarse)')?.matches){
-      this.failed=true;this.onState('fallback');return;
-    }
     this.active=true;const serial=++this.serial;this.controller=new AbortController();
     this.onState('loading');
     let player;

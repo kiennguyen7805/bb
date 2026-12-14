@@ -53,13 +53,12 @@ export class RoboCamera {
   }
 
   resize(stageWidth, stageHeight, mapWidth = this.mapWidth, mapHeight = this.mapHeight,
-    {centerSmallMap = false, mobileZoom = 1} = {}) {
+    {centerSmallMap = false} = {}) {
     this.stageWidth = int32(stageWidth);
     this.stageHeight = int32(stageHeight);
-    const z = Number.isFinite(mobileZoom) && mobileZoom > 0.3 && mobileZoom < 1 ? mobileZoom : 1;
-    this.zoom = z;
-    this.viewWidth = Math.max(MIN_VIEW_WIDTH, this.stageWidth) / z;
-    this.viewHeight = Math.max(MIN_VIEW_HEIGHT, this.stageHeight) / z;
+    this.zoom = 1;
+    this.viewWidth = Math.max(MIN_VIEW_WIDTH, this.stageWidth);
+    this.viewHeight = Math.max(MIN_VIEW_HEIGHT, this.stageHeight);
     this.mapWidth = int32(mapWidth);
     this.mapHeight = int32(mapHeight);
     this.stageOffsetX = 0;

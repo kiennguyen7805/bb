@@ -266,7 +266,7 @@ export function buildNativeRoom(ui){
   ui.roomCards=at(element('section',null,'m84-room-roster'),0,0,808,399);ui.roomCards.setAttribute('aria-label','Đội hình hai phe');ui.content.append(ui.roomCards);
   ui.roomMap=at(assetImage(ui.assets.m3.maps[String(ui.state?.flow?.mapId)]?.preview,mapName(ui.state?.flow?.mapId)),509,433,168,100);
   ui.roomRandomBadge=at(element('div','MAP NGẪU NHIÊN','m84-random-map-badge'),509,433,168,100);
-  Object.assign(ui.roomRandomBadge.style,{display:/Android/i.test(navigator.userAgent||'')?'none':'flex',alignItems:'center',justifyContent:'center',background:'rgba(2,12,28,0.68)',color:'#fde047',font:'800 15px Tahoma,Arial,sans-serif',textShadow:'0 2px 6px #000',letterSpacing:'0.5px',pointerEvents:'none',zIndex:'6',borderRadius:'6px'});
+  Object.assign(ui.roomRandomBadge.style,{display:'flex',alignItems:'center',justifyContent:'center',background:'rgba(2,12,28,0.68)',color:'#fde047',font:'800 15px Tahoma,Arial,sans-serif',textShadow:'0 2px 6px #000',letterSpacing:'0.5px',pointerEvents:'none',zIndex:'6',borderRadius:'6px'});
   ui.content.append(ui.roomMap,art(ui,'startgame_background_t',498,424),ui.roomRandomBadge);
   ui.readyButton=button(ui,'ready_button_t','Sẵn sàng',()=>ui.run(()=>{const self=ui.state.flow.roster.find(c=>c.accountId===ui.state.accountId);return ui.client.setReady(!self?.ready);}),688,440,{testId:'m8-ready'});
   ui.startButton=button(ui,'startgame_button_t','Vào game',()=>ui.run(()=>ui.client.startMatch()),688,440,{testId:'m8-start'});

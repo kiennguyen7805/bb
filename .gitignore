@@ -22,11 +22,5 @@ __pycache__/
 /data/*test*.sqlite3
 **/provenance/
 
-# Android build artifacts & local backups
-/_android_tools/
-/BangBang_Data.zip
-*.apk
+# Local database backups
 /data/bangbang.sqlite3.bak
-/android_app/.gradle/
-/android_app/app/build/
-/android_app/local.properties

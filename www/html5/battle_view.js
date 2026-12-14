@@ -1,7 +1,6 @@
 import {SpriteSurface, rendererPreference, saveRendererPreference} from './sprite_surface.js';
 import {createBattleGeometry} from './battle_geometry.js';
 import {BattleInput} from './battle_input.js';
-import {MobileControls} from './mobile_controls.js';
 import {visualPosition, visualProjectilePosition, projectileDestination,
   takeCombatEffects, nativeControlFlags, cooldownView, serverTimeAt} from './combat_state.js';
 import {BattleEffects, bulletExhibit, resourceSequence, timelineSample, angle,
@@ -119,7 +118,6 @@ export class BattleView {
     this.input = new BattleInput({canvas: this.canvas, client,
       worldPoint: (x, y) => this.worldPoint(x, y), getGeometry: () => this.geometry,
       onMessage: text => this.message(text)});
-    this.mobile = new MobileControls(this);
     this.postmatch = new M86Postmatch({host: $('battle-stage'), client,
       releaseInput: () => this.input.releaseAll(),
       playSound: (resource, position, options) => this.playSound(resource, position, options)});
@@ -226,7 +224,6 @@ export class BattleView {
     const render = state.play.render, inScene = ['loading', 'scene'].includes(state.play.phase);
     if (inScene && !this.raf) this.raf = requestAnimationFrame(this.frame);
     if (!inScene && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
-    this.mobile?.setInBattle(inScene);
     $('battle-panel').hidden = !inScene || (!render?.supported && render?.phase !== 'loading');
     if (render?.phase === 'error' || (render?.phase === 'ready' && !render.supported)) {
       $('battle-scope').textContent = render.message;
@@ -290,10 +287,9 @@ export class BattleView {
     this.overlay.width = Math.round(this.width * ratio); this.overlay.height = Math.round(this.height * ratio);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
     if (this.roboActive) {
-      const mobileZoom = this.mobile?.isAndroidMobile?.() ? 0.68 : 1;
       const native = this.roboCamera.resize(this.width, this.height,
         this.geometry?.width || 2400, this.geometry?.height || 2400,
-        {centerSmallMap: centerSmallBattleMap(this.prepared?.map?.mapId, this.client.state?.play?.scene), mobileZoom});
+        {centerSmallMap: centerSmallBattleMap(this.prepared?.map?.mapId, this.client.state?.play?.scene)});
       // Update the input transform immediately, not one animation frame later.
       this.camera.x = native.centerX; this.camera.y = native.centerY; this.camera.zoom = native.zoom;
       this.roboHud.resize(this.width, this.height);
@@ -463,7 +459,7 @@ export class BattleView {
         if (this.roboActive) this.roboHud.updateAnnouncement(this.effects.announcer.active,
           this.prepared.catalog, this.prepared.killBannerCatalog, now);
         if (now - this.lastHudAt >= 80 || state.result !== this.resultSeen) {
-          this.lastHudAt = now; this.drawHud(state, self, now); this.mobile?.syncHud();
+          this.lastHudAt = now; this.drawHud(state, self, now);
         }
         if (this.roboActive) this.roboHud.animate?.(now);
       } finally {
