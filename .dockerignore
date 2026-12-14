@@ -1,0 +1,10 @@
+*
+!server/
+!server/**
+!www/
+!www/**
+!deploy/
+!deploy/cloud/
+!deploy/cloud/Dockerfile
+**/__pycache__/
+**/*.pyc

@@ -1,0 +1,15 @@
+services:
+  game:
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:19083:19083"
+    volumes:
+      - ../../data:/game/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
