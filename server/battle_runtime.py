@@ -493,7 +493,7 @@ class BattleArena:
         if self.tank_test:return []
         from bot_ai import tick
         packets=tick(self,now)
-        if not self.pk['finished']:self.queue(now+50,self._pk_tick)
+        if not self.pk['finished']:self.queue(now+80,self._pk_tick)
         return packets
 
     def _map_tick(self,now):

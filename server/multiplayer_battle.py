@@ -21,7 +21,7 @@ import uuid
 import storage
 
 log = logging.getLogger(__name__)
-TICK_SECONDS = .02
+TICK_SECONDS = .04
 LOADING_TIMEOUT = 20.0
 DISCONNECT_GRACE = 120.0
 QUEUE_BYTES = 4 * 1024 * 1024

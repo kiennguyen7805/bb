@@ -592,14 +592,22 @@ def _client_handler(conn: socket.socket, addr) -> None:
     boss_notice_at = 0
     boss_notice_state = None
 
-    def checkpoint():
-        nonlocal saved_arena
+    last_world_checkpoint = float('-inf')
+
+    def checkpoint(*, periodic=False):
+        nonlocal saved_arena, last_world_checkpoint
         if not owns_world:
             return
         if session_state.get('multiplayer_room_id'):
             return  # The shared worker alone owns this profile's live world checkpoint.
         battle = session_state['battle']
         arena = battle.get('actions') if battle else None
+        save_now = time.monotonic()
+        # Simulation and combat input share a single save budget. Settlement,
+        # explicit transitions and disconnects always commit immediately.
+        if (periodic and arena and not (arena.pk and arena.pk.get('finished'))
+                and save_now-last_world_checkpoint < 1):
+            return
         if arena:
             saved_arena = dump_arena(arena)
         if battle is None:
@@ -616,6 +624,7 @@ def _client_handler(conn: socket.socket, addr) -> None:
                 before_write=lambda db:pve_progress.complete(db,session_state,arena)) or [])
         else:
             ranked_matches.checkpoint(session_state,arena,saved_arena,world_db)
+        last_world_checkpoint = save_now
 
     def send_actions(packets):
         if pending_pve_sync:
@@ -666,7 +675,7 @@ def _client_handler(conn: socket.socket, addr) -> None:
         battle = session_state["battle"]
         if battle and battle.get("entered") and battle.get("actions"):
             packets = battle["actions"].tick()
-            checkpoint()
+            checkpoint(periodic=True)
             send_actions(packets)
 
     def deliver_boss_rewards():
@@ -1733,7 +1742,7 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         battle["entered"] = True
                         battle["actions"] = actions
                         if actions:
-                            conn.settimeout(0.02)
+                            conn.settimeout(0.04)
                         log.info(f"[sixcube] {addr} [BATTLE-ENTRY] scene={scene_id} snapshot sent; awaiting client verification")
 
                     elif mid in (501, 503, 510, 514):
@@ -1741,9 +1750,9 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         battle = session_state["battle"]
                         if battle and battle.get("entered") and battle.get("actions"):
                             packets = battle["actions"].handle(mid,payload)
-                            checkpoint()
+                            checkpoint(periodic=True)
                             send_actions(packets)
-                            continue  # Already committed before the combat reply.
+                            continue  # Periodic snapshot; completed results commit immediately.
 
                     elif mid in (509, 512, 613):
                         # Original RequestExitBattle / RequestSurrenderVotation.

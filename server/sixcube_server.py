@@ -1742,7 +1742,7 @@ def _client_handler(conn: socket.socket, addr) -> None:
                         battle["entered"] = True
                         battle["actions"] = actions
                         if actions:
-                            conn.settimeout(0.02)
+                            conn.settimeout(0.04)
                         log.info(f"[sixcube] {addr} [BATTLE-ENTRY] scene={scene_id} snapshot sent; awaiting client verification")
 
                     elif mid in (501, 503, 510, 514):
