@@ -36,7 +36,7 @@ AI_TANKS = {10000019:'Gundam',10000001:'Iron Man',10000056:'Quan Vũ',
 # Same verified fallback approved for the playable base tank on 28/09.
 # It changes presentation only; the default 452 still has missing body/cannon.
 AI_EXTERNALS = {10000063:453,10000002:833,10000103:825,10000096:782,10000107:866,10000105:872,10000098:869,10000111:887,10000082:642,10000090:723,10000060:10507,10000109:882,10000084:662}
-EXCLUDED_BOT_TANKS = frozenset((10000056, 10000067))
+EXCLUDED_BOT_TANKS = frozenset((10000056, 10000067, 10000060))
 PK_MAPS=(1,4,17,18,19,20,21,34,35,36)
 BOT_MAPS=(70,30,40,7,9,10,12,14,37,50,169,170,*PK_MAPS)
 MODE_MAPS={'escort_bomb':70,'death_city':40,'death_mine':30,'base_polar':169,'base_ruins':14,'base_mineral':12,'base_town':50,'pk_mine':36,'pk_fortress':35,'pk_polar':34,'pk_lightning':21,'pk_fastfood':17,'pk_snow':4,'pk_maya':1,'occupy_quicksand':170,'occupy_military':37,'occupy_freight':10,'occupy_tomb':9,'occupy_desert':7,'pk_robo':19,'pk_cow':20,'pk_totem':18,'test':101}
