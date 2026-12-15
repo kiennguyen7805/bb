@@ -226,7 +226,7 @@ class MinionActions(TankActions):
         if slot in (1,2) and (not self._inside(dest) or math.dist(start,dest)>(480 if slot==1 else 600)):return []
         if slot==1 and (self.e_count<1 or self.mp<30 or not self._valid_minion_pos(dest,now)):return []
         power=self.combat_stat('iAttack',now);packets=[]
-        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:1000,2:25000,10:8000}[slot], slot)
+        self.cooldowns[slot]=now+self.skill_cooldown({0:self.fire_interval(now),1:1000,2:10000,10:8000}[slot], slot)
         if slot==0:return self.shoot(335100,start,dest,now,power,school='physical',basic=True)+[self._cooldown(0)]
         if slot==10:
             body,stopped=prepare_displacement(self,now,interrupt=False)
