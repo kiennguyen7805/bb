@@ -300,9 +300,10 @@ class MinionTurret(HuluTurret):
 
     def taunt_attack(self,target,now):
         start=self.position_at(now);dest=target.position_at(now)
+        exclude=(target.map_rect,) if target.info.get('map_object') else ()
         if (not self.alive or not target.alive or target.is_untargetable() or self.blocked('attack',now)
                 or self.skill_sealed(0,now) or now<self.passive_ready_at or math.dist(start,dest)>480
-                or self.arena.geometry.wall_contact(start,dest) is not None
+                or self.arena.geometry.wall_contact(start,dest,exclude=exclude) is not None
                 or rect_contact(start,dest,self.arena.water_rects(now)) is not None):return []
         self.passive_ready_at=now+1000
         return self.shoot(335211,start,dest,now,self.combat_stat('iAttack',now)*D('.5'),school='physical',basic=True,target=target)
@@ -315,9 +316,20 @@ class MinionTurret(HuluTurret):
             if not self.alive:return packets
             start=self.position_at(now)
             from bot_ai import observable,team_visible
-            candidates=[t for t in enemies(self) if math.dist(start,t.position_at(now))<=480
-                and (observable(self.arena,self,t,now) or team_visible(self.arena,self,t,now))
-                and self.arena.geometry.wall_contact(start,t.position_at(now)) is None and rect_contact(start,t.position_at(now),self.arena.water_rects(now)) is None]
+            candidates=[]
+            for t in enemies(self):
+                if t.info.get('map_object'):
+                    if not (t.info.get('map_turret') or t.info.get('base')) or t.turret_locked():
+                        continue
+                    exclude=(t.map_rect,)
+                else:
+                    exclude=()
+                t_pos=t.position_at(now)
+                if (math.dist(start,t_pos)<=480
+                        and (observable(self.arena,self,t,now) or team_visible(self.arena,self,t,now))
+                        and self.arena.geometry.wall_contact(start,t_pos,exclude=exclude) is None
+                        and rect_contact(start,t_pos,self.arena.water_rects(now)) is None):
+                    candidates.append(t)
             if candidates and not self.blocked('attack',now) and not self.skill_sealed(0,now):
                 target=min(candidates,key=lambda t:(math.dist(start,t.position_at(now)),t.id))
                 packets.extend(self.taunt_attack(target,now))
