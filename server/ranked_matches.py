@@ -229,7 +229,7 @@ def _persistent_profiles(db, state, seed_bots, rng):
             bot = _new_bot(ident, side, tank, bot['tank_level'], rng)
         profiles[ident] = _profile(bot, ident, side)
     used = {b['tank_id'] for b in profiles.values()} | {state['tank_id']}
-    tank = rng.choice([tank for tank in AI_TANKS if tank not in used])
+    tank = rng.choice([tank for tank in AI_TANKS if tank not in used and tank not in EXCLUDED_BOT_TANKS])
     reserve = _new_bot(RESERVE_ID, 'reserve', tank, profiles[7]['tank_level'], rng)
     profiles[RESERVE_ID] = _profile(reserve, RESERVE_ID, 'reserve')
     value = dict(version=BOT_PROFILE_VERSION, owner_id=owner,
@@ -262,6 +262,8 @@ def stable_room_roster(state):
     bots, changed = [], []
     for slot in BOT_IDS:
         side = profiles[slot]['side']
+        if side != 'enemies':
+            continue
         profile = profiles[RESERVE_ID] if (side == 'allies' and
                                           profiles[slot]['tank_id'] == state['tank_id']) else profiles[slot]
         bot = dict(profile, object_id=slot, side=side, ready=1, in_room=True)
@@ -288,15 +290,15 @@ def prepare_room(state, db, *, now=None, rng=None):
     # Only this local room setup is changed. The saved unranked choice stays
     # intact; configure_room freezes the selection and new-battle prepare_match
     # copies it once. Restore/respawn never re-evaluates rank or next settings.
-    setup['bot_ai'] = ELITE if section(context['elo'])['type'] >= PRO_MIN_SECTION_TYPE else LEGACY
+    setup['bot_ai'] = ELITE
     setup['bot_ai_allies'] = setup['bot_ai_enemies'] = setup['bot_ai']
     setup['mode'] = rng.choice([mode for mode, ident in MODE_MAPS.items()
                                 if ident in BOT_MAPS and not mode.startswith('test')])
-    # Ranked is always5v5. Preserve the saved tank-level/loadout choices.
+    # Solo 1v5 ranked against 5 V3 enemy bots (keep 4 dummy ally slots for profile validation).
     setup['allies'] = (setup['allies'] + [5] * 4)[:4]
     setup['enemies'] = (setup['enemies'] + [5] * 5)[:5]
     state['room'] = dict(room_id=1001, name='Đấu rank', map_id=19, mode=3, room_type=9,
-                         state=0, camp=1, ready=1, max_num=10, min_num=2, ob_num=0)
+                         state=0, camp=1, ready=1, max_num=6, min_num=2, ob_num=0)
     configure_room(state, db, setup=setup, rng=rng)
     state['room'].update(ranked=True, room_type=9, rank_season_id=context['season_id'])
     state.update(context)

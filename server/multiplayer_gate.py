@@ -393,8 +393,7 @@ class MultiplayerGate:
             ratings = {camp: [int(m['private']['state'].get('elo', 1000)) for m in frozen['members'] if m['camp'] == camp]
                        for camp in (1, 2)}
             fallback = [rating for values in ratings.values() for rating in values]
-            policies = {str(camp): 'elite_v1' if ranked_matches.section(max(ratings[camp] or fallback))['type']
-                        >= ranked_matches.PRO_MIN_SECTION_TYPE else 'legacy' for camp in (1, 2)}
+            policies = {str(camp): 'elite_v1' for camp in (1, 2)}
             self.hub.set_rank_policies(room['room_id'], policies)
             self.hub.begin_selection(self.profile, self.generation)
             return room
