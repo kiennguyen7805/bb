@@ -131,7 +131,7 @@ class MinionActions(TankActions):
     def _summon_ult_minions(self,cast,now):
         if not self.alive or self.generation!=cast['generation']:return []
         packets=[]
-        for _ in range(5):
+        for _ in range(3):
             pos=self._random_minion_pos(cast['pos'],now)
             if pos is not None:
                 packets.extend(self._spawn_minion(pos,now))
@@ -201,8 +201,8 @@ class MinionActions(TankActions):
                 if math.dist(cast['pos'],target.position_at(now))<=240:
                     packets.extend(self.damage(cast['power']*D('3.98'),now,target=target)[0])
             ident=self._new_id(5);buff=self._new_id(6)
-            body=struct.pack('<IIhhiBiIiH',ident,20007,*cast['pos'],1,self.camp,1,self.id,0,1)+struct.pack('<IIBI',335321,buff,1,10000)
-            self.arena.objects[ident]=body.hex();cast['id']=ident;cast['end']=now+10000;cast['next_summon']=now+1000
+            body=struct.pack('<IIhhiBiIiH',ident,20007,*cast['pos'],1,self.camp,1,self.id,0,1)+struct.pack('<IIBI',335321,buff,1,5000)
+            self.arena.objects[ident]=body.hex();cast['id']=ident;cast['end']=now+5000;cast['next_summon']=now+1000
             packets.append((1556,struct.pack('<I',self.scene_id)+body))
             packets.extend(self._device_area(cast,now))
             packets.extend(self._summon_ult_minions(cast,now))
