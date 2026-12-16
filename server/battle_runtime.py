@@ -1550,10 +1550,11 @@ class TankActions:
             flight['context'] = context  # Shared cast state survives checkpoints.
         self._queue(now+min(20,duration),'flight',flight)
         packets=[packet]
-        if range_multiplier==1 and shared_hits is None and not fixed_destination:
+        thach_space = self.info.get('tank_id')==10000063 and template==338311
+        if (range_multiplier==1 or thach_space) and shared_hits is None and not fixed_destination:
             from guild_combat import extra_shots
             packets+=extra_shots(self,flight,now)
-        if self.arena.pk and range_multiplier==1 and shared_hits is None and not fixed_destination:
+        if self.arena.pk and (range_multiplier==1 or thach_space) and shared_hits is None and not fixed_destination:
             from map_objects import enhance_shot
             packets+=enhance_shot(self,flight,now)
         return packets
