@@ -131,7 +131,7 @@ class MinionActions(TankActions):
     def _summon_ult_minions(self,cast,now):
         if not self.alive or self.generation!=cast['generation']:return []
         packets=[]
-        for _ in range(3):
+        for _ in range(10):
             pos=self._random_minion_pos(cast['pos'],now)
             if pos is not None:
                 packets.extend(self._spawn_minion(pos,now))
@@ -272,10 +272,15 @@ class MinionTurret(HuluTurret):
 
     def commit_hp(self,hp,now,*,critical=False):
         before=self.alive;packets=super().commit_hp(hp,now,critical=critical)
-        if before and not self.alive and not self.component_dropped:
+        if before and not self.alive:
             from borrowed_e import owner_executor
-            self.component_dropped=True;owner=owner_executor(self.arena,self.info)
-            if owner:packets.extend(owner.drop_component(self.id,self.position_at(now),self.info['owner_generation'],now))
+            owner=owner_executor(self.arena,self.info)
+            if owner:
+                if owner.alive:
+                    packets.extend(owner.restore_hp(owner.max_hp*D('0.05'),now))
+                if not self.component_dropped:
+                    self.component_dropped=True
+                    packets.extend(owner.drop_component(self.id,self.position_at(now),self.info['owner_generation'],now))
         return packets
 
     def _flight(self,flight,now):
@@ -318,15 +323,19 @@ class MinionTurret(HuluTurret):
             from bot_ai import observable,team_visible
             candidates=[]
             for t in enemies(self):
+                t_pos=t.position_at(now)
+                if math.dist(start,t_pos)>480:
+                    continue
                 if t.info.get('map_object'):
-                    if not (t.info.get('map_turret') or t.info.get('base')) or t.turret_locked():
+                    if (getattr(t,'pve_indestructible',False) or getattr(t,'pve_gate',False)
+                            or getattr(t,'pve_bomb_only',False) or t.turret_locked()):
                         continue
                     exclude=(t.map_rect,)
+                    visible=True if not t.info.get('map_turret') else (observable(self.arena,self,t,now) or team_visible(self.arena,self,t,now))
                 else:
                     exclude=()
-                t_pos=t.position_at(now)
-                if (math.dist(start,t_pos)<=480
-                        and (observable(self.arena,self,t,now) or team_visible(self.arena,self,t,now))
+                    visible=observable(self.arena,self,t,now) or team_visible(self.arena,self,t,now)
+                if (visible
                         and self.arena.geometry.wall_contact(start,t_pos,exclude=exclude) is None
                         and rect_contact(start,t_pos,self.arena.water_rects(now)) is None):
                     candidates.append(t)

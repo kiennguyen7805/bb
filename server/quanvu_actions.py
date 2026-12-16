@@ -33,6 +33,23 @@ class QuanVuActions(TankActions):
     def cc_immune(self, now, *, slow=False):
         return now < self.cast_cc_immune_until or super().cc_immune(now, slow=slow)
 
+    def attr_bonus(self, attributes, now):
+        value = super().attr_bonus(attributes, now)
+        if 1 in attributes:
+            value += D('0.35')
+        if 2 in attributes:
+            value += D('0.60')
+        return value
+
+    def skill_cooldown(self, duration, slot=None):
+        if slot != 0:
+            duration = round(duration * 0.65)
+        return super().skill_cooldown(duration, slot)
+
+    def damage(self, raw, now, **kwargs):
+        kwargs.setdefault('lifesteal', D('0.25') if kwargs.get('basic') else D('0.35'))
+        return super().damage(raw * D('1.25'), now, **kwargs)
+
     def damage_bonus(self, target):
         return 1 + (D(self.buffs[331102]['fEffectValA']) if target.hp*2 < target.max_hp else D(0))
 

@@ -39,9 +39,18 @@ class ZhaoYunActions(TankActions):
 
     def attr_bonus(self,attributes,now):
         value=super().attr_bonus(attributes,now)
-        if 2 in attributes and self.has_buff(342102,now):
-            value+=D('.05')*self.buff_stacks[342102]  # Source 10%, user chose 15%.
+        if 1 in attributes:
+            value+=D('0.35')
+        if 2 in attributes:
+            value+=D('0.60')
+            if self.has_buff(342102,now):
+                value+=D('.05')*self.buff_stacks[342102]  # Source 10%, user chose 15%.
         return value
+
+    def skill_cooldown(self,duration,slot=None):
+        if slot!=0:
+            duration=round(duration*0.65)
+        return super().skill_cooldown(duration,slot)
 
     def damage(self,raw,now,**kwargs):
         current=self.alive
@@ -50,8 +59,8 @@ class ZhaoYunActions(TankActions):
             current=current and flight['source_generation']==self.generation
         if current:
             count=self.buff_stacks.get(342103,0) if self.has_buff(342103,now) else 0
-            kwargs['lifesteal']=(D('.25') if kwargs.get('basic') else D('.5'))+D('.15')*count
-        return super().damage(raw,now,**kwargs)
+            kwargs['lifesteal']=(D('.30') if kwargs.get('basic') else D('.50'))+D('.15')*count
+        return super().damage(raw*D('1.25'),now,**kwargs)
 
     def on_damage(self,source,hit,now,school,reflected,attacker_ap):
         if not self.alive or hit.hp_loss<=0:
