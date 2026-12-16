@@ -197,11 +197,25 @@ def _persistent_profiles(db, state, seed_bots, rng):
     A first-use profile has no past results to reconstruct. The setting survives
     normal two-season pruning, while seasonal entries still reset normally.
     """
-    from bot_setup import AI_TANKS, EXCLUDED_BOT_TANKS
+    from bot_setup import AI_TANKS, EXCLUDED_BOT_TANKS, AI_EXTERNALS
     owner = state['char_id']
     saved = db.execute('SELECT value FROM settings WHERE name=?', (_profile_key(owner),)).fetchone()
     if saved:
-        return _validate_profiles(json.loads(saved[0]), owner)
+        bots = _validate_profiles(json.loads(saved[0]), owner)
+        dirty = False
+        used = {b['tank_id'] for b in bots} | {state['tank_id']}
+        for bot in bots:
+            if bot['tank_id'] in EXCLUDED_BOT_TANKS:
+                tank = rng.choice([t for t in AI_TANKS if t not in used and t not in EXCLUDED_BOT_TANKS])
+                used.add(tank)
+                bot.update(tank_id=tank, name=f"{AI_TANKS[tank]} {bot['rank_bot_id'] - 1}",
+                           tank_ext=AI_EXTERNALS.get(tank, 0), cosmetics_tank_id=tank)
+                dirty = True
+        if dirty:
+            value = dict(version=BOT_PROFILE_VERSION, owner_id=owner, bots=bots)
+            _validate_profiles(value, owner)
+            db.execute('UPDATE settings SET value=? WHERE name=?', (_json(value), _profile_key(owner)))
+        return bots
     legacy = {}
     for row in db.execute('SELECT * FROM rank_entries WHERE owner_id=? AND is_bot=1 '
                           'ORDER BY season_id DESC,object_id', (owner,)):
