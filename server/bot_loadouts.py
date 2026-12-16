@@ -105,7 +105,7 @@ def apply(bot, setup):
         bot.pop(key, None)
     from ranked_matches import section
     ranked_full = bool(setup.get('ranked') and section(bot.get('elo', 1000))['type'] >= 3)
-    guild_on = ranked_full or setup.get('bot_guild', False)
+    guild_on = False if bot.get('side') == 'enemies' else (ranked_full or setup.get('bot_guild', False))
     crystals_on = ranked_full or setup.get('bot_crystals', False)
     military_on = ranked_full or setup.get('bot_military', False)
     if not (guild_on or crystals_on or military_on):
