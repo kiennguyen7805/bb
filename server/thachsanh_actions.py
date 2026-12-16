@@ -141,7 +141,8 @@ class ThachSanhActions(TankActions):
             ratio = max(D(1),D(2)+self.attr_bonus((31,),now)) if critical else D(1)
             template = 338311 if self.has_buff(338302,now) else 338100
             return packets+self.shoot(template,start,dest,now,power*D('1.5')*ratio,
-                school='physical',basic=True,power=power,speed_multiplier=1.5,
+                school='physical',basic=True,power=power,speed_multiplier=2.5 if template==338311 else 1.5,
+                range_multiplier=10 if template==338311 else 1,
                 through_walls=template==338311,
                 lifesteal=self.attr_bonus((28,),now),critical_display=critical)
         if slot==1:
