@@ -46,9 +46,28 @@ class QuanVuActions(TankActions):
             duration = round(duration * 0.65)
         return super().skill_cooldown(duration, slot)
 
+    def _reset_skills_on_kill(self, now):
+        pos = self.position_at(now)
+        self.e_second_until = 0
+        self.e_count = 2
+        self.e_next_charge = 0
+        self.cooldowns[1] = 0
+        self.r_count = int(self.skills[331221]['iStackCount'])
+        self.r_next_charge = self.cooldowns[10] = 0
+        self.cooldowns[2] = 0
+        return [scene(skills=(self._skill_event(331101, pos, pos, self.id),)),
+                self._cooldown(1, changed=True), self._cooldown(1),
+                self._cooldown(10), self._cooldown(2)]
+
     def damage(self, raw, now, **kwargs):
+        target = kwargs.get('target') or self.enemy
+        was_alive = bool(target and target.alive)
         kwargs.setdefault('lifesteal', D('0.25') if kwargs.get('basic') else D('0.35'))
-        return super().damage(raw * D('1.25'), now, **kwargs)
+        packets, lost = super().damage(raw * D('1.25'), now, **kwargs)
+        if (was_alive and target and not target.alive and target.camp != self.camp
+                and not target.info.get('map_object') and self.alive):
+            packets.extend(self._reset_skills_on_kill(now))
+        return packets, lost
 
     def damage_bonus(self, target):
         return 1 + (D(self.buffs[331102]['fEffectValA']) if target.hp*2 < target.max_hp else D(0))
@@ -96,20 +115,8 @@ class QuanVuActions(TankActions):
                 if victim.alive:
                     # Ghost's first lethal hit changes form, not a successful kill.
                     return packets
-                # Original passive presentation: skill331101 -> exhibit568 ->
-                # qinglongzhihun.swf + longyin.mp3. Resetting HP/CD alone never
-                # tells EffectLayer to play this successful-execute feedback.
-                packets.append(scene(skills=(self._skill_event(331101, start, start, self.id),)))
                 packets.extend(self.restore_hp((self.max_hp-self.hp)*D('0.25'),now))
-                self.e_second_until = 0
-                self.e_count = 2
-                self.e_next_charge = 0
-                self.cooldowns[1] = 0
-                self.r_count = int(self.skills[331221]['iStackCount'])
-                self.r_next_charge = self.cooldowns[10] = 0
-                self.cooldowns[2] = now + self.skill_cooldown(1500, 2)  # User choice, description.
-                packets.extend((self._cooldown(1, changed=True), self._cooldown(1),
-                                self._cooldown(10), self._cooldown(2)))
+                packets.extend(self._reset_skills_on_kill(now))
         else:
             packets.extend(self.damage(self.combat_stat('iAttack',now) * D(self.effects[331302]['fAddVal']), now,target=victim)[0])
         if self.arena.pk and self.arena.pk['finished']:
