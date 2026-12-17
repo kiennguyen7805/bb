@@ -78,10 +78,11 @@ def scripts(arena, script, now):
                 if a.alive and a.info.get('pve_npc') and a.info['point'] == arg and a.info['npc_template'] in LASERS:
                     packets += _remove_actor(a)
         elif kind == 7:
+            boss = BOSSES.get(arena.geometry.id)
             for rec in records(arena):
                 if rec['point'] != arg or rec['delay'] >= 0:
                     continue
-                if rec['wave'] and rec['wave'] != arena.pk['pve']['stage']:
+                if rec['wave'] and rec['wave'] != arena.pk['pve']['stage'] and boss not in rec['templates']:
                     continue
                 schedule(arena, rec, now)
     return packets
@@ -306,6 +307,8 @@ def tick(arena, now):
             if index not in pve['zone_done'] and _inside(arena.player.position_at(now), zone_fields(arena, zone)):
                 pve['zone_done'].append(index)
                 packets += scripts(arena, zone['scripts'], now)
+    from pve_chapter2 import trigger_nearby_boss
+    trigger_nearby_boss(arena, BOSSES, records, schedule, now)
     waiting = pve['spawns']
     pve['spawns'] = []
     for event in waiting:

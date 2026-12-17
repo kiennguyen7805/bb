@@ -50,14 +50,14 @@ def stop(arena,points):
 
 
 def scripts(arena,script,now):
-    packets=[]
+    packets=[];boss=BOSSES.get(arena.geometry.id)
     for kind,arg,_,_ in script:
         if kind==4:packets+=remove_objects(arena,(arg,))
         elif kind==5:stop(arena,(arg,))
         elif kind==7:
             for rec in records(arena):
                 if rec['point']!=arg or rec['delay']>=0:continue
-                if arena.geometry.id in STAGES and rec['wave'] and rec['wave']!=arena.pk['pve']['stage']:continue
+                if arena.geometry.id in STAGES and rec['wave'] and rec['wave']!=arena.pk['pve']['stage'] and boss not in rec['templates']:continue
                 schedule(arena,rec,now)
     return packets
 
@@ -197,6 +197,8 @@ def tick(arena,now):
         for index,zone in enumerate(arena.geometry.data['pve_zones']):
             if index in pve['zone_done'] or not _inside(arena.player.position_at(now),zone['fields']):continue
             pve['zone_done'].append(index);packets+=scripts(arena,zone['scripts'],now)
+    from pve_chapter2 import trigger_nearby_boss
+    trigger_nearby_boss(arena,BOSSES,records,schedule,now)
     waiting=pve['spawns'];pve['spawns']=[]
     for event in waiting:
         if now>=event['spawn_due_at']:packets+=spawn(arena,event,now)

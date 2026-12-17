@@ -169,6 +169,8 @@ def tick(arena,now):
         for index,zone in enumerate(arena.geometry.data['pve_zones']):
             if index not in pve['zone_done'] and _inside(arena.player.position_at(now),zone_fields(arena,zone)):
                 pve['zone_done'].append(index);packets+=scripts(arena,zone['scripts'],now)
+    from pve_chapter2 import trigger_nearby_boss
+    trigger_nearby_boss(arena,BOSSES,records,schedule,now)
     waiting=pve['spawns'];pve['spawns']=[]
     for event in waiting:
         if now>=event['spawn_due_at']:packets+=spawn(arena,event,now)

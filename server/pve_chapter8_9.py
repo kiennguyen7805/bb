@@ -34,10 +34,6 @@ def initialize(arena):
 
 def schedule(arena, rec, now):
     pve=arena.pk['pve']
-    needed=2 if arena.geometry.id==31402 else 0
-    if BOSSES.get(arena.geometry.id) in rec['templates'] and len(pve['escort_done'])<needed:
-        if rec['index'] not in pve['deferred_boss']:pve['deferred_boss'].append(rec['index'])
-        return
     if rec['index'] in pve['active_rules'] or rec['index'] in pve['stopped_rules']:return
     pve['active_rules'].append(rec['index'])
     for n,tpl in enumerate(rec['templates']):
@@ -224,6 +220,8 @@ def tick(arena,now):
         for index,zone in enumerate(arena.geometry.data['pve_zones']):
             if index not in pve['zone_done'] and _inside(arena.player.position_at(now),zone_fields(arena,zone)):
                 pve['zone_done'].append(index);packets+=scripts(arena,zone['scripts'],now)
+    from pve_chapter2 import trigger_nearby_boss
+    trigger_nearby_boss(arena,BOSSES,records,schedule,now)
     waiting=pve['spawns'];pve['spawns']=[]
     for event in waiting:
         if now>=event['spawn_due_at']:packets+=spawn(arena,event,now)

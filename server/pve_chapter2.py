@@ -54,15 +54,29 @@ def stop_points(arena,points):
     pve['spawns']=[s for s in pve['spawns'] if s['rule'] not in ids]
 
 
+def trigger_nearby_boss(arena,bosses,records_fn,schedule_fn,now,radius=500):
+    boss=bosses.get(arena.geometry.id)
+    if not boss or arena.pk['pve'].get('boss_kills'):return
+    p=arena.player
+    if not p.alive or p.in_stasis():return
+    pos=p.position_at(now);pve=arena.pk['pve']
+    for rec in records_fn(arena):
+        if (boss in rec['templates']
+                and rec['index'] not in pve['active_rules']
+                and rec['index'] not in pve['stopped_rules']
+                and math.dist(pos,rec['position'])<=radius):
+            schedule_fn(arena,rec,now)
+
+
 def scripts(arena,script,now):
-    packets=[];pve=arena.pk['pve']
+    packets=[];pve=arena.pk['pve'];boss=BOSSES.get(arena.geometry.id)
     for kind,arg,_,_ in script:
         if kind==4:packets+=remove_objects(arena,(arg,))
         elif kind==5:stop_points(arena,(arg,))
         elif kind==7:
             for rec in records(arena):
                 if rec['point']!=arg or rec['delay']>=0:continue
-                if rec['wave'] and rec['wave']!=pve['stage']:continue
+                if rec['wave'] and rec['wave']!=pve['stage'] and boss not in rec['templates']:continue
                 schedule(arena,rec,now)
     return packets
 
@@ -216,6 +230,7 @@ def tick(arena,now):
             if final_zone==zone['fields'][0] and pve['stage']==0:
                 packets+=stage(arena,1,now)
             packets+=scripts(arena,zone['scripts'],now)
+    trigger_nearby_boss(arena,BOSSES,records,schedule,now)
     waiting=pve['spawns'];pve['spawns']=[]
     for event in waiting:
         if now>=event['spawn_due_at']:packets+=spawn(arena,event,now)
