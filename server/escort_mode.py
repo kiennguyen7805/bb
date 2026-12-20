@@ -134,10 +134,18 @@ def install(arena):
 
 def tick(arena,now):
     packets=[];carts=[a for a in arena.actors.values() if a.info.get('bomb_cart')]
-    for cart in carts:packets+=cart.advance(now)
-    if any(progress(c,now)>=1 for c in carts):
-        from pk_rules import finish
-        packets+=finish(arena,now)
+    scored=False
+    for cart in carts:
+        packets+=cart.advance(now)
+        if cart.alive and progress(cart,now)>=1:
+            arena.pk['scores'][cart.camp]=min(100,arena.pk['scores'].get(cart.camp,0)+30)
+            scored=True
+            packets+=cart.commit_hp(D(0),now)
+    if scored:
+        from pk_rules import finish,score_packets
+        packets+=score_packets(arena)
+        if max(arena.pk['scores'].values())>=100:
+            packets+=finish(arena,now)
     return packets
 
 

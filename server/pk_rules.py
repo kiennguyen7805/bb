@@ -71,7 +71,7 @@ def score_packets(arena):
     if arena.geometry.id in (30,40):
         from death_mode import alive_packet
         return [(1733,struct.pack('<II',pk['scores'][1],pk['scores'][2])),alive_packet(arena)]+packets[1:]
-    return packets[1:] if arena.geometry.id in (12,14,50,70,169) else packets
+    return packets[1:] if arena.geometry.id in (12,14,50,169) else packets
 
 
 def death(arena,victim,now):
@@ -151,7 +151,7 @@ def finish(arena,now):
     if arena.geometry.id==70:
         from escort_mode import progress
         carts={v.camp:v for v in arena.actors.values() if v.info.get('bomb_cart')}
-        a,b=(progress(carts[c],now) for c in (1,2))
+        a,b=((pk['scores'][c],progress(carts[c],now)) for c in (1,2))
     elif arena.geometry.id in (12,14,50,169):
         bases={a.camp:a for a in arena.actors.values() if a.info.get('base')}
         a,b=(bases[c].hp/bases[c].max_hp for c in (1,2))

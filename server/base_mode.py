@@ -86,8 +86,8 @@ def tick(arena,now):
 
 
 def respawn_delay(arena,now):
-    """Lock the duration at death; the shared match clock pauses on reload."""
-    return min(30000,5000*(1+max(0,now-arena.pk['begin'])//120000))
+    """Lock the duration at death; scales +10s per elapsed minute up to 60s."""
+    return min(60000,10000*(1+max(0,now-arena.pk['begin'])//60000))
 
 
 def firing_position(arena,actor,target,now,*,reach=None):

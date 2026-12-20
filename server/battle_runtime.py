@@ -1130,7 +1130,7 @@ class TankActions:
                     packets.append(private(self,(1588,b'')))
                 return packets
             delay=10000 if self.info.get('bomb_cart') else 30000 if self.info.get('robo') or self.info.get('mascot') or self.info.get('totem') else 5000 if self.arena.pk and not self.info.get('npc_template') else 2000
-            if self.arena.geometry.id in (12,14,50,70,169) and not self.info.get('npc_template'):
+            if self.arena.pk and not self.arena.pk.get('pve') and not self.info.get('npc_template'):
                 from base_mode import respawn_delay
                 delay=respawn_delay(self.arena,now)
             if (not self.arena.pk or not self.arena.pk['finished']) and not self.info.get('base_robot'):

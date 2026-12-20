@@ -31,6 +31,17 @@ PRO_MIN_SECTION_TYPE = 5  # Native Kim Cương / Diamond medal, beginning at1600
 BOT_PROFILE_VERSION = 1
 BOT_IDS = tuple(range(2, 11))
 RESERVE_ID = 11
+RANKED_ALLY_SUPPORTS = (
+    10000029,  # Chopper
+    10000037,  # Hồ Lô
+    10000054,  # Ông già Noel
+    10000061,  # Thiên Thần
+    10000073,  # Baymax
+    10000080,  # Doraemon
+    10000085,  # Athena
+    10000107,  # Hikari
+    10000113,  # Nữ Thần Thời Gian
+)
 SECTIONS = tuple((i + 1, 1000 + i * 50, 1 if i < 3 else 2 if i < 6 else
                   3 if i < 9 else 4 if i < 12 else 5 if i < 16 else 6,
                   name) for i, name in enumerate((
@@ -276,7 +287,7 @@ def stable_room_roster(state):
     bots, changed = [], []
     for slot in BOT_IDS:
         side = profiles[slot]['side']
-        if side != 'enemies':
+        if side == 'allies' and slot not in (7, 8):
             continue
         profile = profiles[RESERVE_ID] if (side == 'allies' and
                                           profiles[slot]['tank_id'] == state['tank_id']) else profiles[slot]
@@ -308,11 +319,11 @@ def prepare_room(state, db, *, now=None, rng=None):
     setup['bot_ai_allies'] = setup['bot_ai_enemies'] = setup['bot_ai']
     setup['mode'] = rng.choice([mode for mode, ident in MODE_MAPS.items()
                                 if ident in BOT_MAPS and not mode.startswith('test')])
-    # Solo 1v5 ranked against 5 V3 enemy bots (keep 4 dummy ally slots for profile validation).
+    # 3v5 ranked: player + 2 V3 support-healer allies vs 5 V3 random enemies.
     setup['allies'] = (setup['allies'] + [5] * 4)[:4]
     setup['enemies'] = (setup['enemies'] + [5] * 5)[:5]
     state['room'] = dict(room_id=1001, name='Đấu rank', map_id=19, mode=3, room_type=9,
-                         state=0, camp=1, ready=1, max_num=6, min_num=2, ob_num=0)
+                         state=0, camp=1, ready=1, max_num=8, min_num=2, ob_num=0)
     configure_room(state, db, setup=setup, rng=rng)
     state['room'].update(ranked=True, room_type=9, rank_season_id=context['season_id'])
     state.update(context)
@@ -321,6 +332,26 @@ def prepare_room(state, db, *, now=None, rng=None):
         profiles = _persistent_profiles(rank_db, state, state['bots'], rng)
         profiles = [dict(bot, **_rank_fields(rank_db, context['season_id'], state['char_id'],
                                            bot['rank_bot_id'], rating)) for bot in profiles]
+    from bot_setup import AI_TANKS, EXCLUDED_BOT_TANKS, AI_EXTERNALS
+    enemy_pool = [t for t in AI_TANKS if t not in EXCLUDED_BOT_TANKS]
+    enemy_tanks = rng.sample(enemy_pool, 5)
+    support_pool = [t for t in RANKED_ALLY_SUPPORTS if t != state['tank_id']]
+    ally_tanks = rng.sample(support_pool, 4)
+    used_main = set(enemy_tanks) | set(ally_tanks)
+    reserve_pool = [t for t in RANKED_ALLY_SUPPORTS if t not in used_main and t != state['tank_id']]
+    if not reserve_pool:
+        reserve_pool = [t for t in enemy_pool if t not in used_main and t != state['tank_id']]
+    reserve_tank = rng.choice(reserve_pool)
+    ei = ai = 0
+    for bot in profiles:
+        if bot['side'] == 'enemies':
+            tank = enemy_tanks[ei]; ei += 1
+        elif bot['side'] == 'allies':
+            tank = ally_tanks[ai]; ai += 1
+        else:
+            tank = reserve_tank
+        bot.update(tank_id=tank, name=f"{AI_TANKS[tank]} {bot['rank_bot_id'] - 1}",
+                   tank_ext=AI_EXTERNALS.get(tank, 0), cosmetics_tank_id=tank)
     state['rank_bot_roster'] = dict(version=BOT_PROFILE_VERSION, owner_id=state['char_id'], bots=profiles)
     stable_room_roster(state)
     return True
